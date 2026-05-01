@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Sokuban Tower Prototype</title>
+    <link rel="stylesheet" href="styles.css">
+  </head>
+  <body>
+    <main class="app-shell">
+      <section class="game-area" aria-label="Sokuban Tower">
+        <header class="top-bar">
+          <div>
+            <p class="kicker">Prototype 01</p>
+            <h1>Sokuban Tower</h1>
+          </div>
+          <div class="status-pill" id="statusText">第一层：死亡物流</div>
+        </header>
+
+        <div class="layout">
+          <section class="board-wrap" aria-label="地图">
+            <div id="board" class="board" role="grid" aria-label="游戏棋盘"></div>
+          </section>
+
+          <aside class="side-panel" aria-label="状态">
+            <section class="stats" aria-label="角色状态">
+              <div>
+                <span>HP</span>
+                <strong id="hpText">100</strong>
+              </div>
+              <div>
+                <span>ATK</span>
+                <strong id="attackText">12</strong>
+              </div>
+              <div>
+                <span>DEF</span>
+                <strong id="defenseText">4</strong>
+              </div>
+              <div>
+                <span>黄钥匙</span>
+                <strong id="yellowKeyText">0</strong>
+              </div>
+              <div>
+                <span>红钥匙</span>
+                <strong id="redKeyText">0</strong>
+              </div>
+              <div>
+                <span>步数</span>
+                <strong id="moveText">0</strong>
+              </div>
+            </section>
+
+            <section class="message-panel" aria-live="polite">
+              <p id="messageText">方向键移动。打倒敌人后，它会在原地变成可推的掉落物。</p>
+            </section>
+
+            <section class="combat-panel" aria-label="战斗预览">
+              <h2>战斗预览</h2>
+              <div id="combatPreview" class="preview-text">周围没有敌人。</div>
+            </section>
+
+            <section class="editor-panel" aria-label="关卡编辑">
+              <div class="panel-title-row">
+                <h2>关卡编辑</h2>
+                <button id="editToggle" class="small-button" type="button" aria-pressed="false">编辑模式</button>
+              </div>
+              <div id="brushPalette" class="brush-palette" aria-label="画笔"></div>
+              <div class="editor-actions">
+                <span id="selectedBrushText">当前：地板</span>
+                <button id="copyMapButton" class="small-button" type="button">复制地图</button>
+                <button id="saveFixedLevelButton" class="small-button" type="button">固定当前版</button>
+                <button id="defaultLevelButton" class="small-button" type="button">恢复默认</button>
+              </div>
+              <label class="map-export">
+                <span>当前地图</span>
+                <textarea id="mapText" readonly rows="6"></textarea>
+              </label>
+            </section>
+
+            <section class="controls" aria-label="控制">
+              <button class="icon-button" type="button" data-move="0,-1" title="上" aria-label="上">&uarr;</button>
+              <button class="icon-button" type="button" data-move="-1,0" title="左" aria-label="左">&larr;</button>
+              <button class="icon-button" type="button" data-move="1,0" title="右" aria-label="右">&rarr;</button>
+              <button class="icon-button" type="button" data-move="0,1" title="下" aria-label="下">&darr;</button>
+              <button id="undoButton" class="text-button" type="button">撤销</button>
+              <button id="restartButton" class="text-button" type="button">重开</button>
+            </section>
+
+            <section class="legend" aria-label="图例">
+              <h2>图例</h2>
+              <div class="legend-grid">
+                <span><b class="legend-player"></b> 玩家</span>
+                <span><b class="legend-enemy-green"></b> 绿史莱姆</span>
+                <span><b class="legend-enemy-red"></b> 红史莱姆</span>
+                <span><b class="legend-enemy-skeleton"></b> 骷髅</span>
+                <span><b class="legend-drop-slime"></b> 粘液块</span>
+                <span><b class="legend-drop-gel"></b> 红胶块</span>
+                <span><b class="legend-drop-bone"></b> 骨堆</span>
+                <span><b class="legend-pit"></b> 坑</span>
+                <span><b class="legend-switch-red"></b> 红机关</span>
+                <span><b class="legend-gate-red"></b> 红机关门</span>
+                <span><b class="legend-switch-blue"></b> 重量机关</span>
+                <span><b class="legend-gate-blue"></b> 蓝机关门</span>
+                <span><b class="legend-ruby"></b> 红宝石</span>
+                <span><b class="legend-sapphire"></b> 蓝宝石</span>
+                <span><b class="legend-stairs"></b> 上楼梯</span>
+                <span><b class="legend-stairs-down"></b> 下楼梯</span>
+              </div>
+            </section>
+          </aside>
+        </div>
+      </section>
+    </main>
+
+    <script src="game.js"></script>
+  </body>
+</html>
