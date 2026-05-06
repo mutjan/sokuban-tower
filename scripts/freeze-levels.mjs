@@ -4,16 +4,17 @@ import { readFile, writeFile } from "node:fs/promises";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
-const VALID_CHARS = new Set(" #ptP><@YRXBkhHADgrsmob");
+const VALID_CHARS = new Set(" #ptP><@YRXBFkhHADgrscmobwV|qQ");
+const LEVEL_CONSTS = ["LEVEL", "LEVEL_TWO", "LEVEL_THREE"];
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const GAME_FILE = resolve(ROOT, "game.js");
 
 const usage = `Usage:
   node scripts/freeze-levels.mjs levels.txt
-  node scripts/freeze-levels.mjs level1.txt level2.txt
+  node scripts/freeze-levels.mjs level1.txt level2.txt level3.txt
   node scripts/freeze-levels.mjs < levels.txt
 
-Input may contain two fenced code blocks, or two plain sections headed by 第一层 and 第二层.`;
+Input may contain three fenced code blocks, or three plain sections headed by 第一层, 第二层, and 第三层.`;
 
 async function main() {
   const args = process.argv.slice(2);
@@ -22,25 +23,25 @@ async function main() {
     return;
   }
 
-  const [levelOne, levelTwo] = await readLevels(args);
-  validateLevel(levelOne, "LEVEL");
-  validateLevel(levelTwo, "LEVEL_TWO");
+  const levels = await readLevels(args);
+  levels.forEach((level, index) => {
+    validateLevel(level, LEVEL_CONSTS[index]);
+  });
 
   const source = await readFile(GAME_FILE, "utf8");
   const next = bumpRevision(
-    replaceArray(
-      replaceArray(source, "LEVEL", levelOne),
-      "LEVEL_TWO",
-      levelTwo,
+    levels.reduce(
+      (updated, level, index) => replaceArray(updated, LEVEL_CONSTS[index], level),
+      source,
     ),
   );
 
   await writeFile(GAME_FILE, next);
-  console.log("Frozen LEVEL and LEVEL_TWO into game.js.");
+  console.log("Frozen LEVEL, LEVEL_TWO, and LEVEL_THREE into game.js.");
 }
 
 async function readLevels(args) {
-  if (args.length === 2) {
+  if (args.length === LEVEL_CONSTS.length) {
     return Promise.all(args.map((arg) => readLevelFile(arg)));
   }
 
@@ -52,12 +53,12 @@ async function readLevels(args) {
     .map((match) => lines(match[1]))
     .filter((block) => block.length);
 
-  if (fenced.length >= 2) return [fenced[0], fenced[1]];
+  if (fenced.length >= LEVEL_CONSTS.length) return fenced.slice(0, LEVEL_CONSTS.length);
 
-  const sectionMatch = input.match(/第一层\s*([\s\S]*?)第二层\s*([\s\S]*)/);
-  if (sectionMatch) return [lines(sectionMatch[1]), lines(sectionMatch[2])];
+  const sectionMatch = input.match(/第一层\s*([\s\S]*?)第二层\s*([\s\S]*?)第三层\s*([\s\S]*)/);
+  if (sectionMatch) return [lines(sectionMatch[1]), lines(sectionMatch[2]), lines(sectionMatch[3])];
 
-  throw new Error("Expected two level maps. Run with --help for accepted formats.");
+  throw new Error("Expected three level maps. Run with --help for accepted formats.");
 }
 
 async function readLevelFile(path) {

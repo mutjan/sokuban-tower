@@ -20,10 +20,23 @@ The in-page editor can copy map text. To freeze edited maps into `game.js`, run:
 node scripts/freeze-levels.mjs levels.txt
 ```
 
-The file may contain two fenced map blocks or sections headed by level names.
+The file may contain three fenced map blocks or sections headed by level names.
 
 ## GitHub Pages
 
 This repository includes a GitHub Actions workflow in `.github/workflows/pages.yml`.
 After the repo is pushed to GitHub and Pages is configured to use GitHub Actions,
 the site deploys from the `main` branch.
+
+## GBA ROM
+
+The `gba/` folder contains a standalone Game Boy Advance port of the prototype.
+It uses Apple `clang` for ARM code generation and `arm-none-eabi-binutils` for
+linking and ROM extraction.
+
+```sh
+brew install arm-none-eabi-binutils
+make -C gba
+```
+
+The ROM is written to `dist/sokuban_tower.gba`.

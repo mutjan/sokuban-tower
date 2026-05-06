@@ -26,8 +26,22 @@ const LEVEL_TWO = [
   "###########",
 ];
 
+const LEVEL_THREE = [
+  "#####F#####",
+  "#   #V    #",
+  "# # cV### #",
+  "# #  V  # #",
+  "# ## V ## #",
+  "#    V  > #",
+  "### #V# # #",
+  "#   #V#   #",
+  "# ###|### #",
+  "@       H #",
+  "#####q#####",
+];
+
 const FIXED_LEVELS_STORAGE_KEY = "sokuban_tower_fixed_levels";
-const FIXED_LEVELS_REVISION = 3;
+const FIXED_LEVELS_REVISION = 5;
 
 const LEVELS = [
   {
@@ -37,6 +51,10 @@ const LEVELS = [
   {
     name: "第二层：骨堆物流",
     rows: LEVEL_TWO,
+  },
+  {
+    name: "第三层：风道物流",
+    rows: LEVEL_THREE,
   },
 ];
 
@@ -53,6 +71,10 @@ const BRUSHES = [
   { char: "R", label: "红门" },
   { char: "X", label: "红机关门" },
   { char: "B", label: "蓝机关门" },
+  { char: "F", label: "风扇墙" },
+  { char: "V", label: "下行风道" },
+  { char: "|", label: "栅栏" },
+  { char: "q", label: "按钮墙" },
   { char: "k", label: "黄钥匙" },
   { char: "h", label: "红钥匙" },
   { char: "H", label: "血瓶" },
@@ -61,9 +83,11 @@ const BRUSHES = [
   { char: "g", label: "绿史莱姆" },
   { char: "r", label: "红史莱姆" },
   { char: "s", label: "骷髅" },
+  { char: "c", label: "小蝙蝠" },
   { char: "m", label: "粘液块" },
   { char: "o", label: "红胶块" },
   { char: "b", label: "骨堆" },
+  { char: "w", label: "蝠翼" },
 ];
 
 const ENEMIES = {
@@ -97,6 +121,16 @@ const ENEMIES = {
     drop: "bone_pile",
     className: "enemy-skeleton",
   },
+  bat: {
+    id: "bat",
+    name: "小蝙蝠",
+    glyph: "c",
+    hp: 24,
+    attack: 14,
+    defense: 2,
+    drop: "bat_wing",
+    className: "enemy-bat",
+  },
 };
 
 const DROPS = {
@@ -123,6 +157,15 @@ const DROPS = {
     className: "drop-bone",
     fillPit: false,
     presses: ["blue"],
+  },
+  bat_wing: {
+    id: "bat_wing",
+    name: "蝠翼",
+    glyph: "w",
+    className: "drop-wing",
+    fillPit: false,
+    presses: [],
+    windborne: true,
   },
 };
 
@@ -227,6 +270,35 @@ const TERRAIN = {
     glyph: "P",
     className: "switch-blue",
   },
+  fan_wall: {
+    name: "风扇墙",
+    glyph: "F",
+    className: "fan-wall",
+  },
+  wind_down: {
+    name: "下行风道",
+    glyph: "V",
+    className: "wind-down",
+    wind: {
+      dx: 0,
+      dy: 1,
+    },
+  },
+  grate: {
+    name: "栅栏",
+    glyph: "|",
+    className: "grate",
+  },
+  wind_button: {
+    name: "按钮墙",
+    glyph: "q",
+    className: "wind-button",
+  },
+  wind_button_pressed: {
+    name: "已按按钮",
+    glyph: "Q",
+    className: "wind-button-pressed",
+  },
   stairs_up: {
     name: "上楼梯",
     glyph: ">",
@@ -265,6 +337,7 @@ const copyMapButton = document.querySelector("#copyMapButton");
 const saveFixedLevelButton = document.querySelector("#saveFixedLevelButton");
 const defaultLevelButton = document.querySelector("#defaultLevelButton");
 const mapText = document.querySelector("#mapText");
+const floorSelect = document.querySelector("#floorSelect");
 
 let currentLevels = loadFixedLevels() || factoryLevels();
 let editor = {
@@ -356,11 +429,17 @@ function createCellFromChar(char) {
   if (char === "p") cell.terrain = "pit";
   if (char === "t") cell.terrain = "switch_red";
   if (char === "P") cell.terrain = "switch_blue";
+  if (char === "F") cell.terrain = "fan_wall";
+  if (char === "V") cell.terrain = "wind_down";
+  if (char === "|") cell.terrain = "grate";
+  if (char === "q") cell.terrain = "wind_button";
+  if (char === "Q") cell.terrain = "wind_button_pressed";
   if (char === ">") cell.terrain = "stairs_up";
   if (char === "<") cell.terrain = "stairs_down";
   if (char === "g") cell.enemy = "green_slime";
   if (char === "r") cell.enemy = "red_slime";
   if (char === "s") cell.enemy = "skeleton";
+  if (char === "c") cell.enemy = "bat";
   if (char === "k") cell.item = "yellow_key";
   if (char === "h") cell.item = "red_key";
   if (char === "H") cell.item = "potion";
@@ -373,6 +452,7 @@ function createCellFromChar(char) {
   if (char === "m") cell.drop = "slime_block";
   if (char === "o") cell.drop = "red_gel";
   if (char === "b") cell.drop = "bone_pile";
+  if (char === "w") cell.drop = "bat_wing";
 
   return cell;
 }
@@ -505,6 +585,12 @@ function activeSwitches() {
   return active;
 }
 
+function isWindRunning() {
+  return !state.cells.some((row) =>
+    row.some((cell) => cell.terrain === "wind_button_pressed"),
+  );
+}
+
 function isGateOpen(doorId) {
   const door = DOORS[doorId];
   if (!door.gate) return false;
@@ -512,17 +598,126 @@ function isGateOpen(doorId) {
 }
 
 function isPlayerTerrainBlocked(cell) {
-  return cell.terrain === "wall" || cell.terrain === "pit";
+  return [
+    "wall",
+    "fan_wall",
+    "pit",
+    "grate",
+    "wind_button",
+    "wind_button_pressed",
+  ].includes(cell.terrain);
 }
 
-function isDropTargetValid(cell, dropId) {
+function isDropTargetValid(cell, dropId, x = null, y = null) {
   if (!cell) return false;
   if (cell.enemy || cell.drop || cell.item) return false;
   if (cell.door && !isGateOpen(cell.door)) return false;
-  if (cell.terrain === "wall") return false;
+  if (["wall", "fan_wall"].includes(cell.terrain)) return false;
+  if (cell.terrain === "wind_down") {
+    if (!isWindRunning()) return true;
+    if (!DROPS[dropId].windborne || x == null || y == null) return false;
+    return Boolean(findWindFlight(x, y, dropId));
+  }
+  if (["grate", "wind_button", "wind_button_pressed"].includes(cell.terrain)) {
+    return false;
+  }
   if (isStairsTerrain(cell.terrain)) return Boolean(findDropLanding(stairTargetFloor(cell.terrain)));
   if (cell.terrain === "pit") return DROPS[dropId].fillPit;
   return true;
+}
+
+function findPlayerWindLanding(startX, startY) {
+  if (!isWindRunning()) return null;
+
+  const start = getCell(startX, startY);
+  const direction = TERRAIN[start?.terrain]?.wind;
+  if (!direction) return null;
+
+  let x = startX;
+  let y = startY;
+
+  for (let step = 0; step < state.cells.length * state.cells[0].length; step += 1) {
+    const nextX = x + direction.dx;
+    const nextY = y + direction.dy;
+    const next = getCell(nextX, nextY);
+
+    if (!isPlayerWindLandingCell(next)) {
+      return { x, y };
+    }
+
+    x = nextX;
+    y = nextY;
+
+    if (next.terrain !== "wind_down") {
+      return { x, y };
+    }
+  }
+
+  return { x, y };
+}
+
+function isPlayerWindLandingCell(cell) {
+  if (!cell || cell.enemy || cell.drop || cell.item || cell.door) return false;
+  return ![
+    "wall",
+    "fan_wall",
+    "pit",
+    "grate",
+    "wind_button",
+    "wind_button_pressed",
+  ].includes(cell.terrain);
+}
+
+function findWindFlight(startX, startY, dropId) {
+  if (!isWindRunning()) return null;
+
+  const drop = DROPS[dropId];
+  const start = getCell(startX, startY);
+  const direction = TERRAIN[start?.terrain]?.wind;
+  if (!drop?.windborne || !direction) return null;
+
+  let x = startX;
+  let y = startY;
+  let landing = null;
+
+  for (let step = 0; step < state.cells.length * state.cells[0].length; step += 1) {
+    const cell = getCell(x, y);
+    if (!isWindFlightCell(cell)) return null;
+
+    landing = {
+      x,
+      y,
+    };
+
+    const nextX = x + direction.dx;
+    const nextY = y + direction.dy;
+    const next = getCell(nextX, nextY);
+
+    if (!next) return { landing };
+    if (next.terrain === "wind_button") {
+      return {
+        landing,
+        button: {
+          x: nextX,
+          y: nextY,
+        },
+      };
+    }
+    if (next.terrain === "wind_button_pressed") {
+      return { landing };
+    }
+    if (!isWindFlightCell(next)) return { landing };
+
+    x = nextX;
+    y = nextY;
+  }
+
+  return null;
+}
+
+function isWindFlightCell(cell) {
+  if (!cell || cell.enemy || cell.drop || cell.item || cell.door) return false;
+  return ["floor", "wind_down", "grate"].includes(cell.terrain);
 }
 
 function isStairsTerrain(terrain) {
@@ -561,7 +756,9 @@ function findDropLanding(targetFloor) {
 }
 
 function isDropLandingCell(cell) {
-  if (cell.terrain === "wall" || cell.terrain === "pit") return false;
+  if (["wall", "fan_wall", "pit", "grate", "wind_button", "wind_button_pressed"].includes(cell.terrain)) {
+    return false;
+  }
   if (isStairsTerrain(cell.terrain)) return false;
   return !cell.item && !cell.enemy && !cell.drop && !cell.door;
 }
@@ -671,12 +868,28 @@ function pushDrop(x, y, dx, dy) {
   const dropId = cell.drop;
   const drop = DROPS[dropId];
 
-  if (!isDropTargetValid(target, dropId)) {
+  if (!isDropTargetValid(target, dropId, x + dx, y + dy)) {
     setMessage(`${drop.name}推不过去。`);
     return;
   }
 
   commit(() => {
+    const windFlight = findWindFlight(x + dx, y + dy, dropId);
+    if (windFlight) {
+      const landing = getCell(windFlight.landing.x, windFlight.landing.y);
+      cell.drop = null;
+      landing.drop = dropId;
+      if (windFlight.button) {
+        const button = getCell(windFlight.button.x, windFlight.button.y);
+        button.terrain = "wind_button_pressed";
+      }
+      movePlayerTo(x, y, { collect: false });
+      state.message = windFlight.button
+        ? `${drop.name}被风道吹过栅栏，撞上按钮墙，风扇停止了。`
+        : `${drop.name}被风道吹到了${columnName(windFlight.landing.x)}${windFlight.landing.y + 1}。`;
+      return;
+    }
+
     if (target.terrain === "pit" && drop.fillPit) {
       target.terrain = "floor";
       cell.drop = null;
@@ -744,9 +957,20 @@ function enterDoor(x, y) {
 
 function movePlayerTo(x, y, options = {}) {
   const { collect = true } = options;
+  const windLanding = findPlayerWindLanding(x, y);
+  const windMoved = windLanding && (windLanding.x !== x || windLanding.y !== y);
+  if (windLanding) {
+    x = windLanding.x;
+    y = windLanding.y;
+  }
+
   const cell = getCell(x, y);
   state.player.x = x;
   state.player.y = y;
+
+  if (windMoved) {
+    state.message = `被风道吹到${columnName(x)}${y + 1}。`;
+  }
 
   if (collect && cell.item) {
     const item = ITEMS[cell.item];
@@ -839,6 +1063,7 @@ function resetCurrentFloor(floor) {
 function render() {
   renderBoard();
   renderStats();
+  renderFloorSelect();
   renderCombatPreview();
   renderEditor();
 }
@@ -1007,11 +1232,18 @@ function charFromCell(cell) {
   if (cell.enemy === "green_slime") return "g";
   if (cell.enemy === "red_slime") return "r";
   if (cell.enemy === "skeleton") return "s";
+  if (cell.enemy === "bat") return "c";
   if (cell.drop === "slime_block") return "m";
   if (cell.drop === "red_gel") return "o";
   if (cell.drop === "bone_pile") return "b";
+  if (cell.drop === "bat_wing") return "w";
   if (cell.terrain === "switch_red") return "t";
   if (cell.terrain === "switch_blue") return "P";
+  if (cell.terrain === "fan_wall") return "F";
+  if (cell.terrain === "wind_down") return "V";
+  if (cell.terrain === "grate") return "|";
+  if (cell.terrain === "wind_button") return "q";
+  if (cell.terrain === "wind_button_pressed") return "Q";
   if (cell.terrain === "stairs_up") return ">";
   if (cell.terrain === "stairs_down") return "<";
   return " ";
@@ -1068,7 +1300,41 @@ function restoreDefaultLevel() {
   currentLevels = factoryLevels();
   state = createInitialState(currentLevels, 0);
   history = [];
-  state.message = "已恢复代码默认双层关卡，并清除页面固定版本。";
+  state.message = "已恢复代码默认关卡，并清除页面固定版本。";
+  render();
+}
+
+function renderFloorSelect() {
+  if (!floorSelect) return;
+
+  floorSelect.innerHTML = "";
+  LEVELS.forEach((level, index) => {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "floor-button";
+    button.textContent = `${index + 1}`;
+    button.title = level.name;
+    button.setAttribute("aria-label", level.name);
+    button.setAttribute("aria-pressed", String(index === state.currentFloor));
+    button.classList.toggle("is-selected", index === state.currentFloor);
+    button.addEventListener("click", () => {
+      selectFloor(index);
+    });
+    floorSelect.appendChild(button);
+  });
+}
+
+function selectFloor(floor) {
+  if (floor === state.currentFloor && !editor.enabled) {
+    state.message = `已经在${LEVELS[floor].name}。`;
+    render();
+    return;
+  }
+
+  state = createInitialState(currentLevels, floor);
+  history = [];
+  editor.enabled = false;
+  state.message = `测试跳转到${LEVELS[floor].name}。`;
   render();
 }
 

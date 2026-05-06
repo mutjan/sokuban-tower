@@ -1,4 +1,5 @@
 .DS_Store
 node_modules/
-dist/
+dist/*
+!dist/sokuban_tower.gba
 coverage/

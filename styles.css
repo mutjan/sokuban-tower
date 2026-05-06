@@ -240,6 +240,13 @@ h2 {
   color: #fff;
 }
 
+.tile.fan-wall {
+  background:
+    radial-gradient(circle at center, #ecf7f4 0 16%, transparent 17%),
+    conic-gradient(from 45deg, #74a9a2 0 18%, #2f5261 18% 25%, #74a9a2 25% 43%, #2f5261 43% 50%, #74a9a2 50% 68%, #2f5261 68% 75%, #74a9a2 75% 93%, #2f5261 93% 100%);
+  color: #efffff;
+}
+
 .tile.gate-open {
   background: #cfcae0;
   color: #51436d;
@@ -285,6 +292,11 @@ h2 {
   color: #4c4a44;
 }
 
+.tile.enemy-bat {
+  background: #67556f;
+  color: #f7eefb;
+}
+
 .tile.drop-slime {
   background: #b5e3a3;
   color: #285c2c;
@@ -298,6 +310,35 @@ h2 {
 .tile.drop-bone {
   background: #e6ddc8;
   color: #5d5546;
+}
+
+.tile.drop-wing {
+  background: #d7ebee;
+  color: #315b66;
+}
+
+.tile.wind-down {
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.48), transparent 34% 100%),
+    #9ccfd5;
+  color: #24535c;
+}
+
+.tile.grate {
+  background:
+    repeating-linear-gradient(90deg, #495159 0 5px, #c4cbd1 5px 9px),
+    #78828b;
+  color: #1f262d;
+}
+
+.tile.wind-button {
+  background: #33424f;
+  color: #d9eef2;
+}
+
+.tile.wind-button-pressed {
+  background: #bfdccb;
+  color: #27543c;
 }
 
 .tile.player {
@@ -332,6 +373,7 @@ h2 {
 
 .stats,
 .message-panel,
+.floor-panel,
 .combat-panel,
 .editor-panel,
 .controls,
@@ -369,6 +411,7 @@ h2 {
 }
 
 .message-panel,
+.floor-panel,
 .combat-panel,
 .editor-panel,
 .legend {
@@ -388,6 +431,33 @@ h2 {
   color: #3e454c;
   font-size: 0.94rem;
   line-height: 1.55;
+}
+
+.floor-select {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.floor-button {
+  min-height: 38px;
+  border: 1px solid #a99d82;
+  border-radius: 8px;
+  background: #fffaf0;
+  color: var(--ink);
+  font-size: 0.95rem;
+  font-weight: 900;
+  cursor: pointer;
+}
+
+.floor-button:hover {
+  background: #f1dfb4;
+}
+
+.floor-button.is-selected {
+  border-color: #2f5261;
+  background: #2f5261;
+  color: #fffaf0;
 }
 
 .panel-title-row,
@@ -548,6 +618,10 @@ h2 {
   background: #d8d3c6;
 }
 
+.legend-enemy-bat {
+  background: #67556f;
+}
+
 .legend-drop-slime {
   background: #b5e3a3;
 }
@@ -558,6 +632,10 @@ h2 {
 
 .legend-drop-bone {
   background: #e6ddc8;
+}
+
+.legend-drop-wing {
+  background: #d7ebee;
 }
 
 .legend-pit {
@@ -578,6 +656,22 @@ h2 {
 
 .legend-gate-blue {
   background: #426f90;
+}
+
+.legend-wind {
+  background: #9ccfd5;
+}
+
+.legend-grate {
+  background: repeating-linear-gradient(90deg, #495159 0 4px, #c4cbd1 4px 8px);
+}
+
+.legend-wind-button {
+  background: #33424f;
+}
+
+.legend-fan-wall {
+  background: conic-gradient(from 45deg, #74a9a2 0 18%, #2f5261 18% 25%, #74a9a2 25% 43%, #2f5261 43% 50%, #74a9a2 50% 68%, #2f5261 68% 75%, #74a9a2 75% 93%, #2f5261 93% 100%);
 }
 
 .legend-ruby {
